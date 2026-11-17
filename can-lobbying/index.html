@@ -409,6 +409,213 @@ function normName(s){
 const OSA_MEMBERS = ['Oil Sands Alliance (formerly Pathways Alliance)', 'Canadian Natural Resources', 'Cenovus Energy',
   'ConocoPhillips Canada', 'Imperial Oil', 'Suncor Energy'];
 
+// Industry associations and their members, each combined into one client like the Oil Sands Alliance.
+// Membership is as listed on each association's website on AS_OF; lists change, so update by hand.
+// Each member: [name as listed, fossil-rule name ('' if none), regex on the normalised client name ('' if none)].
+// A client counts as a member if its fossil-rule name matches, or any name it was filed under matches the regex.
+const BLOCS = [
+  {key:'capp', name:'CAPP and members', short:'CAPP', full:'the Canadian Association of Petroleum Producers (CAPP)', asOf:'16 November 2026',
+   label:'Clients, with CAPP and its members as one client',
+   sources:[['producer members', 'https://www.capp.ca/en/membership/producer-members/'], ['associate members', 'https://www.capp.ca/en/membership/associate-members/']],
+   caveat:'Associate members include law, accounting, consulting and financial firms (such as KPMG, PwC, Bennett Jones and McCarthy Tétrault) whose lobbying is often about other issues, so check the breakdown by member before reading the combined total as oil and gas lobbying.',
+   tiers:[
+    ['Association', [['Canadian Association of Petroleum Producers', 'Canadian Association of Petroleum Producers (CAPP)', '']]],
+    ['Producer members', [
+     ['ARC Resources Ltd.', 'ARC Resources', ''],
+     ['BP Canada Energy Group ULC', 'BP Canada', ''],
+     ['Birchcliff Energy Ltd.', 'Birchcliff Energy', ''],
+     ['CNOOC Petroleum North America ULC', 'CNOOC (incl. Nexen)', ''],
+     ['Canadian Natural Resources Limited', 'Canadian Natural Resources', ''],
+     ['Cenovus Energy Inc.', 'Cenovus Energy', ''],
+     ['Chance Oil and Gas Limited', '', '^chance oil and gas$'],
+     ['Chevron Canada Resources', 'Chevron', ''],
+     ['ConocoPhillips Canada', 'ConocoPhillips Canada', ''],
+     ['Equinor Canada Ltd.', 'Equinor (formerly Statoil)', ''],
+     ['ExxonMobil Canada Ltd.', 'ExxonMobil Canada', '^exxon ?mobil canada$'],
+     ['Freehold Royalties Ltd.', '', '^freehold royalties$'],
+     ['Hemisphere Energy Corp.', '', '^hemisphere energy$'],
+     ['Imperial Oil Resources Limited', 'Imperial Oil', '^imperial oil( resources)?$'],
+     ['InPlay Oil Corp.', '', '^inplay oil$'],
+     ['Mancal Energy Inc', '', '^mancal energy$'],
+     ['Ovintiv Canada ULC', 'Ovintiv (formerly Encana)', ''],
+     ['Pacific Canbriam Energy Limited', 'Pacific Canbriam Energy', ''],
+     ['PetroChina Canada Ltd.', 'PetroChina Canada', ''],
+     ['Petronas Energy Canada Ltd.', 'PETRONAS (incl. Progress Energy)', ''],
+     ['Questerre Energy Corp', 'Questerre Energy', ''],
+     ['Rubellite Energy Corp.', '', '^rubellite energy$'],
+     ['Shell Canada', 'Shell Canada', ''],
+     ['Suncor Energy Inc.', 'Suncor Energy', ''],
+     ['Syncrude Canada Ltd.', 'Syncrude Canada', ''],
+     ['Tamarack Valley Energy Ltd.', '', '^tamarack valley energy$'],
+     ['Tourmaline Oil Corp.', 'Tourmaline Oil', ''],
+     ['Whitecap Resources Inc.', '', '^whitecap resources$'],
+     ['Woodside Energy (Canada) Corporation', 'Woodside Energy', '']]],
+    ['Associate members', [
+     ['Aitken Creek Gas Storage Ltd.', '', '^aitken creek gas storage$'],
+     ['ATB Capital Markets', '', '^atb capital markets$'],
+     ['AltaGas Ltd.', 'AltaGas', ''],
+     ['Bennett Jones LLP', '', '^bennett jones( llp)?$'],
+     ['Borden Ladner Gervais LLP', '', '^borden ladner gervais( llp)?$'],
+     ['Clear Rush Co.', '', '^clear rush$'],
+     ['Corvus Consulting Inc.', '', '^corvus consulting$'],
+     ['Crude Quality Inc.', '', '^crude quality$'],
+     ['DuCharme, McMillen & Associates, Inc.', '', '^ducharme mcmillen'],
+     ['Emergency Response Assistance Canada', '', '^emergency response assistance canada$'],
+     ['Felesky Flynn LLP', '', '^felesky flynn( llp)?$'],
+     ['Flint Hills Resources', '', '^flint hills resources'],
+     ['Galatea Technologies Inc.', '', '^galatea technologies$'],
+     ['Gibson Energy Inc.', 'Gibson Energy', ''],
+     ['geoLOGIC Systems Ltd.', '', '^geologic systems$'],
+     ['HF Sinclair Refining & Marketing LLC', '', '^hf sinclair'],
+     ['H2Safety | Comprehensive Safety & Emergency Management', '', '^h2 ?safety'],
+     ['Indian Resource Council of Canada', '', '^indian resource council( of canada)?$'],
+     ['Integrated Sustainability Consultants Ltd.', '', '^integrated sustainability( consultants)?$'],
+     ['Inter Pipeline Ltd', 'Inter Pipeline', ''],
+     ['KPMG LLP', '', '^kpmg( llp| canada)?$'],
+     ['Keyera', 'Keyera', ''],
+     ['Liberty Energy', '', '^liberty energy( canada)?$'],
+     ['Marathon Petroleum Canada Trading & Supply ULC', '', '^marathon petroleum'],
+     ['Matco Financial Inc.', '', '^matco financial$'],
+     ['McCarthy Tetrault LLP', '', '^mccarthy tetrault( llp)?$'],
+     ['Navacord Inc.', '', '^navacord$'],
+     ['Normtek Radiation Services Ltd.', '', '^normtek'],
+     ['PCL Industrial Management Inc.', '', '^pcl industrial'],
+     ['Parex Resources Inc.', '', '^parex resources$'],
+     ['Phillips 66 Canada ULC', '', '^phillips 66( canada)?$'],
+     ['Pro-Flange Ltd.', '', '^pro ?flange$'],
+     ['Pure Environmental Waste Management Ltd.', '', '^pure environmental'],
+     ['PwC Management Services LP', '', '^pwc( management services| canada)?$|^pricewaterhousecoopers( llp| canada)?$'],
+     ['Ryan', '', '^ryan$'],
+     ['R360 Environmental Solutions Canada Inc', '', '^r360 environmental'],
+     ['Secure Energy Services', 'Secure Energy Services', ''],
+     ['Smith Fuel Services Ltd.', '', '^smith fuel services$'],
+     ['WiQ Technologies Inc.', '', '^wiq technologies$'],
+     ['Wolf Midstream', 'Wolf Midstream', '']]]
+   ]},
+  {key:'mac', name:'Mining Association of Canada and members', short:'MAC', full:'the Mining Association of Canada (MAC)', asOf:'16 November 2026',
+   label:'Clients, with the Mining Association of Canada and its members as one client',
+   sources:[['members page', 'https://mining.ca/members-partners/our-members/']],
+   caveat:'Full members include oil sands producers (Canadian Natural, Suncor, Syncrude) as well as miners, so their lobbying also appears in the CAPP and Oil Sands Alliance groupings. Associates are mostly engineering, environmental, law and accounting firms (such as Deloitte, WSP, Stantec and AtkinsRéalis) whose lobbying is often about other issues, so check the breakdown by member before reading the combined total as mining lobbying. AtkinsRéalis includes filings under its former name, SNC-Lavalin.',
+   tiers:[
+    ['Association', [['Mining Association of Canada', '', '^mining association of canada$|^association miniere du canada$']]],
+    ['Full members', [
+     ['Abitibi Metals Corp.', '', '^abitibi metals$'],
+     ['Agnico Eagle Mines Limited', '', '^agnico eagle( mines)?$'],
+     ['Anglo American', '', '^anglo american( canada| plc)?$'],
+     ['ArcelorMittal Exploitation Minière Canada et ArcelorMittal Infrastructure Canada', '', '^arcelor ?mittal (exploitation miniere|mines|mining|infrastructure)'],
+     ['B2Gold Corp.', '', '^b2 ?gold$'],
+     ['Baffinland', '', '^baffinland( iron mines)?$'],
+     ['Barrick', '', '^barrick( gold)?( canada)?$'],
+     ['BHP', '', '^bhp( billiton)?( canada)?$|^bhp group$'],
+     ['Cameco Corporation', '', '^cameco$'],
+     ['Canadian Natural Resources Limited', 'Canadian Natural Resources', ''],
+     ['Chesapeake Gold Corp.', '', '^chesapeake gold$'],
+     ['Discovery Mining Ltd.', '', '^discovery mining$'],
+     ['Eldorado Gold', '', '^eldorado gold$'],
+     ['Equinox Gold Corporation', '', '^equinox gold$'],
+     ['First Quantum Minerals Ltd.', '', '^first quantum( minerals)?$'],
+     ['Foran Mining', '', '^foran mining$'],
+     ['FPX Nickel', '', '^fpx nickel$'],
+     ['Glencore Canada Corporation', 'Glencore (incl. Xstrata Coal)', ''],
+     ['HD Mining International Ltd.', '', '^hd mining( international)?$'],
+     ['Hemlo Mining Corp.', '', '^hemlo mining$'],
+     ['Hudbay Minerals Inc.', '', '^hudbay( minerals)?$'],
+     ['IAMGOLD Corporation', '', '^iamgold$'],
+     ['Kinross Gold Corporation', '', '^kinross( gold)?$'],
+     ['Lundin Gold', '', '^lundin gold$'],
+     ['Lundin Mining Corporation', '', '^lundin mining$'],
+     ['McEwen Inc.', '', '^mcewen( mining)?$'],
+     ['MMG', '', '^mmg( canada)?$'],
+     ['New Gold Inc.', '', '^new gold$'],
+     ['Newmont', '', '^newmont( canada| mining)?$'],
+     ['NexGen Energy Ltd.', '', '^nexgen energy$'],
+     ['Northback', 'Northback Holdings (Grassy Mountain coal)', '^northback( holdings)?$'],
+     ['NorZinc Ltd. (formerly Canadian Zinc Corporation)', '', '^norzinc$|^canadian zinc$'],
+     ['Pan American Silver Corp.', '', '^pan american silver$'],
+     ['Pine Point Mining Limited', '', '^pine point mining$'],
+     ['PMET Resources', '', '^pmet resources$'],
+     ['Rio Tinto Canada', '', '^rio tinto( canada| alcan)?$'],
+     ['Rock Tech Lithium', '', '^rock tech lithium$'],
+     ['Royal Canadian Mint', '', '^royal canadian mint$|^monnaie royale canadienne$'],
+     ['Sherritt International', '', '^sherritt( international)?$'],
+     ['STLLR Gold', '', '^stllr gold$'],
+     ['Suncor Energy Inc.', 'Suncor Energy', ''],
+     ['Syncrude Operating Inc.', 'Syncrude Canada', '^syncrude( operating)?$'],
+     ['Tacora Resources', '', '^tacora resources$'],
+     ['Teck Resources Limited', 'Teck Resources (coal until 2024)', ''],
+     ['Vale Base Metals', '', '^vale( base metals| canada)?$'],
+     ['Western Copper and Gold', '', '^western copper( and gold)?$']]],
+    ['Associates', [
+     ['ArentFox Schiff', '', '^arentfox schiff( llp)?$'],
+     ['AtkinsRéalis', '', '^atkinsrealis( group)?( canada)?$|^snc lavalin( group)?$'],
+     ['Ausenco Limited', '', '^ausenco$'],
+     ['Barr Engineering and Environmental Science Canada Ltd.', '', '^barr engineering'],
+     ['BDO Canada', '', '^bdo canada( llp)?$'],
+     ['Bennett Jones LLP', '', '^bennett jones( llp)?$'],
+     ['BGC Engineering Inc.', '', '^bgc engineering$'],
+     ['Blumetric', '', '^blumetric( environmental)?$'],
+     ['Borden Ladner Gervais', '', '^borden ladner gervais( llp)?$'],
+     ['Bureau Veritas', '', '^bureau veritas( canada)?$'],
+     ['Canada North Environmental Services Ltd.', '', '^canada north environmental services$'],
+     ['CanCrete', '', '^cancrete( equipment)?$'],
+     ['Cementation Canada Inc.', '', '^cementation canada$'],
+     ['CEMI – Centre for Excellence in Mining Innovation', '', '^(cemi )?centre for excellence in mining innovation$|^cemi$'],
+     ['Charles Tennant & Company (Canada) Ltd.', '', '^charles tennant'],
+     ['CIMA+', '', '^cima( canada)?$'],
+     ['Civeo', '', '^civeo( canada)?$'],
+     ['COREM', '', '^corem$'],
+     ['Crowell & Moring LLP', '', '^crowell and moring( llp)?$'],
+     ['CTA', '', '^cta$'],
+     ['Cypher Environmental', '', '^cypher environmental$'],
+     ['Deloitte', '', '^deloitte( llp| canada)?$'],
+     ['Diproinduca Canada Ltd.', '', '^diproinduca( canada)?$'],
+     ['Dogico Information Inc', '', '^dogico( information)?$'],
+     ['Dumas Contracting', '', '^dumas contracting$'],
+     ['Ecometrix Inc.', '', '^ecometrix$'],
+     ['EcoReg Solutions', '', '^ecoreg solutions$'],
+     ['EEM Sustainable Management', '', '^eem( sustainable management)?$'],
+     ['Elemental Geoscience', '', '^elemental geoscience$'],
+     ['Ensero Solutions', '', '^ensero solutions( canada)?$'],
+     ['ERM Consultants Canada Ltd.', '', '^erm consultants canada$'],
+     ['Fasken Martineau', '', '^fasken( martineau( dumoulin)?)?( llp)?$'],
+     ['GHD Limited', '', '^ghd$'],
+     ['Hatch', '', '^hatch$'],
+     ['Klohn Crippen Berger Ltd.', '', '^klohn crippen berger$'],
+     ['Knight Piésold Consulting Ltd.', '', '^knight piesold( consulting)?$'],
+     ['Lawson Lundell LLP', '', '^lawson lundell( llp)?$'],
+     ['MAS Geotechnical Inc.', '', '^mas geotechnical$'],
+     ['McMillan LLP', '', '^mcmillan( llp)?$'],
+     ['MIRARCO', '', '^mirarco( mining innovation)?$'],
+     ['Nautilus Environmental', '', '^nautilus environmental$'],
+     ['NewFields', '', '^newfields$'],
+     ['Okane', '', '^okane( consultants)?$'],
+     ['Orica Canada Inc.', '', '^orica( canada)?$'],
+     ['Parsons', '', '^parsons( canada)?$'],
+     ['Partners in Performance International', '', '^partners in performance'],
+     ['Quadra', '', '^quadra$'],
+     ['RWDI', '', '^rwdi( air)?$'],
+     ['Schneider Electric Canada', '', '^schneider electric( canada)?$'],
+     ['SGS Canada Inc.', '', '^sgs canada$'],
+     ['Shared Value Solutions', '', '^shared value solutions$'],
+     ['Sika', '', '^sika( canada)?$'],
+     ['SLR Consulting', '', '^slr consulting( canada)?$'],
+     ['SMS Equipment Inc.', '', '^sms equipment$'],
+     ['SRA Consulting', '', '^sra consulting$'],
+     ['SRK Consulting (Canada) Inc.', '', '^srk consulting$'],
+     ['Stantec Consulting Ltd.', '', '^stantec( consulting)?$'],
+     ['Thorsteinssons LLP', '', '^thorsteinssons( llp)?$'],
+     ['Transfert Environnement et Société', '', '^transfert environnement et societe$'],
+     ['WCPD', '', '^wcpd$'],
+     ['Willms & Shier Environmental Lawyers LLP', '', '^willms and shier'],
+     ['WSP', '', '^wsp( canada| global)?$']]]
+   ]}
+];
+BLOCS.forEach(b => { b.members = b.tiers.flatMap(([tier, list], i) => list.map(([listed, ff, rx]) => ({tier, listed, ff, rx: rx ? new RegExp(rx) : null, assoc: i === b.tiers.length - 1}))); });
+// The last tier of each (CAPP associate members, MAC associates) is left out unless "Include associate members" is ticked.
+let BLOC_ASSOC = false;
+const blocGet = key => r => [BLOC_ASSOC ? r[key + 'A'] : r[key]];
+const inBloc = (b, r) => (BLOC_ASSOC ? r[b.key + 'A'] : r[b.key]) === 0;
+
 // ---------- Datasets ----------
 // The page shows one dataset at a time. These globals point at the dataset being shown (or built).
 let DSET = null, R = [], ENT = {}, CATS = {}, COLS = {}, CLIENT_FF = [], CLIENT_VARIANTS = [], clientCache = new Map();
@@ -458,6 +665,8 @@ const FED = newDataset('fed', {
     dpoh:   {label:'Government officials lobbied', one:'Government official', get:r => r.dpIds},
     ind:    {label:'Industry (fossil fuels vs other)', one:'Industry', get:r => [r.ind]},
     osa:    {label:'Clients, with the Oil Sands Alliance and its members as one client', one:'Client', get:r => [r.osa]},
+    capp:   {label:BLOCS[0].label, one:'Client', get:blocGet('capp')},
+    mac:    {label:BLOCS[1].label, one:'Client', get:blocGet('mac')},
     subj:   {label:'Subject matter', one:'Subject matter', get:r => r.sj}
   },
   COLS:{
@@ -566,6 +775,8 @@ const BC = newDataset('bc', {
     dpoh:   {label:'Government officials lobbied', one:'Government official', get:r => r.dpIds},
     ind:    {label:'Industry (fossil fuels vs other)', one:'Industry', get:r => [r.ind]},
     osa:    {label:'Clients, with the Oil Sands Alliance and its members as one client', one:'Client', get:r => [r.osa]},
+    capp:   {label:BLOCS[0].label, one:'Client', get:blocGet('capp')},
+    mac:    {label:BLOCS[1].label, one:'Client', get:blocGet('mac')},
     subj:   {label:'Subject matter', one:'Subject matter', get:r => r.sj}
   },
   COLS:{
@@ -635,11 +846,13 @@ const AB = newDataset('ab', {
     ent:    {label:'Provincial entities lobbied', one:'Provincial entity', get:r => r.ent},
     ind:    {label:'Industry (fossil fuels vs other)', one:'Industry', get:r => [r.ind]},
     osa:    {label:'Clients, with the Oil Sands Alliance and its members as one client', one:'Client', get:r => [r.osa]},
+    capp:   {label:BLOCS[0].label, one:'Client', get:blocGet('capp')},
+    mac:    {label:BLOCS[1].label, one:'Client', get:blocGet('mac')},
     rtype:  {label:'Filing type', one:'Filing type', get:r => [r.tid]},
     subj:   {label:'Subject matter', one:'Subject matter', get:r => r.sj}
   },
   // A client, firm or lobbyist is "active" if it's on at least one registration whose current status is Active.
-  activeCats:['client', 'osa', 'firm', 'lob'],
+  activeCats:['client', 'osa', 'capp', 'mac', 'firm', 'lob'],
   isActive:r => r.status === 'Active',
   // Weekly chart bars are stacked by filing type.
   stack:{key:r => r.type, parts:[
@@ -791,6 +1004,44 @@ function rebuildMain(){
 }
 const FOSSIL_NOTE = `<p><strong>Fossil fuels industry</strong> covers clients that produce, transport, refine or sell oil, gas or coal (including LNG, gas utilities, gas- and coal-fired power generators, petrochemicals and oil and gas services). It also covers their industry associations; business groups that advocate heavily for the sector (Canadian Chamber of Commerce, Business Council of Canada, Business Council of Alberta, Alberta Chambers of Commerce, Alberta Chamber of Resources, the Calgary and Edmonton chambers, U.S. Chamber of Commerce); and banks and financiers among the largest lenders to fossil fuels (the Big Six and their association, plus Citi, HSBC, Bank of America, Barclays, Deutsche Bank and major Chinese banks). Utilities that mainly run nuclear, hydro or renewables, insurers, pension funds and renewable-fuel or hydrogen companies count as other industries. Client names filed under different numbers or spellings, or renamed (e.g. Pathways Alliance → Oil Sands Alliance, TransCanada → TC Energy, Encana → Ovintiv), are merged into one client.</p>`;
 const osaNote = () => `<p><strong>Clients, with the Oil Sands Alliance and its members as one client:</strong> the same ranking as the Clients breakdown, except the Alliance (formerly Pathways Alliance) and its five member companies (Canadian Natural Resources, Cenovus, ConocoPhillips Canada, Imperial Oil and Suncor) are combined into a single client, "Oil Sands Alliance and members". This shows how the oil sands bloc, lobbying as one, ranks against every other individual client. Each ${DSET.one} counts once, whichever of the six filed it. Click the combined entry to break it down by member, department, official or subject.</p>`;
+function blocNote(b){
+  const of = DSET.blocs[b.key], per = new Map();   // member -> Map(client id -> records)
+  let total = 0;
+  // Every listed member found in the data, including associates; "total" counts only what the grouping includes now.
+  for (const r of R){
+    const m = of.get(r.c); if (!m) continue;
+    if (inBloc(b, r)) total++;
+    if (!per.has(m)) per.set(m, new Map());
+    const c = per.get(m); c.set(r.c, (c.get(r.c) || 0) + 1);
+  }
+  const cnt = m => [...per.get(m).values()].reduce((a, v) => a + v, 0);
+  const src = b.sources.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' and ');
+  const [assocTier, assocList] = b.tiers[b.tiers.length - 1];
+  const sizes = b.tiers.slice(1, -1).map(([t, l]) => `${l.length} ${t.toLowerCase()}`).join(' and ');
+  const assocTxt = BLOC_ASSOC
+    ? `<strong>Associate members are included</strong> (its ${assocList.length} ${assocTier.toLowerCase()}); untick "Include associate members" in the breakdown to leave them out.`
+    : `<strong>Associate members are not included</strong> (its ${assocList.length} ${assocTier.toLowerCase()}); tick "Include associate members" in the breakdown to add them.`;
+  let h = `<p><strong>${esc(b.label)}:</strong> the same ranking as the Clients breakdown, except ${b.full} and its ${sizes} are combined into a single client, <button class="link" data-cat="${b.key}" data-id="0">${esc(b.name)}</button>. ${assocTxt} <strong>Membership is as listed on the ${b.short} ${src} pages on ${b.asOf}.</strong> It may have changed since then and will be out of date until this list is updated. ${b.caveat} Each ${DSET.one} counts once, whichever member filed it. Companies are matched by the names they filed under (merged the same way as the Clients breakdown); subsidiaries that file under their own names aren't included. Click the combined entry to break it down by member, department, official or subject.</p>`;
+  const found = b.members.filter(m => per.has(m));
+  h += `<details class="fflist"><summary>${b.short} members found in this data (${nf.format(found.length)} of ${nf.format(b.members.length)} listed; ${nf.format(total)} ${DSET.noun} counted, associate members ${BLOC_ASSOC ? 'included' : 'not included'})</summary>
+    <div class="scroll"><table><thead><tr><th>Membership</th><th>Member as listed</th><th>Client in this data</th><th class="num">${DSET.Noun}</th></tr></thead><tbody>`;
+  for (const [tier] of b.tiers){
+    const ms = found.filter(m => m.tier === tier).sort((x, y) => cnt(y) - cnt(x)); if (!ms.length) continue;
+    const tierTotal = ms.reduce((a, m) => a + cnt(m), 0);
+    const off = ms[0].assoc && !BLOC_ASSOC;
+    ms.forEach((m, i) => {
+      const ids = [...per.get(m)].sort((x, y) => y[1] - x[1]);
+      h += `<tr${off ? ' class="muted"' : ''}>${i === 0 ? `<td rowspan="${ms.length}"><strong>${esc(tier)}</strong><div class="small">${nf.format(tierTotal)} ${DSET.noun}${off ? '<br>not included' : ''}</div></td>` : ''}
+        <td>${esc(m.listed)}</td>
+        <td>${ids.map(([id, n]) => `<button class="link" data-cat="client" data-id="${id}">${esc(ENT.client.names[id])}</button>${ids.length > 1 ? ` <span class="small muted">${nf.format(n)}</span>` : ''}`).join('<br>')}</td>
+        <td class="num">${nf.format(cnt(m))}</td></tr>`;
+    });
+  }
+  const missing = b.members.filter(m => !per.has(m)).map(m => esc(m.listed));
+  h += `</tbody></table></div>${missing.length ? `<p class="small muted">Listed by ${b.short} but with no ${DSET.noun} in this data: ${missing.join('; ')}.</p>` : ''}</details>`;
+  return h;
+}
+const blocNotes = () => BLOCS.map(blocNote).join('');
 function renderNotes(){
   const h = PERIODS[0];
   if (DSET.key === 'fed'){
@@ -801,6 +1052,7 @@ function renderNotes(){
     <p><strong>Lobbyists</strong> are the registrants who filed each report: consultant lobbyists, or the senior officer of an in-house corporation or organization. These exports don't name lobbying firms.</p>
     ${FOSSIL_NOTE}
     ${osaNote()}
+    ${blocNotes()}
     <p><strong>Counting:</strong> "Departments" and "Officials" are distinct counts. "Contacts / wk" counts each department or official once per communication. In the breakdown, each figure is the number of communications involving that client, lobbyist, department or official.</p>
     ${fossilListHTML()}`;
   } else if (DSET.key === 'bc'){
@@ -812,6 +1064,7 @@ function renderNotes(){
     <p><strong>Lobbyists:</strong> for consultant reports, the consultant who filed; for in-house reports, each in-house lobbyist listed. "Member(s) of the BC Legislative Assembly" is how BC records contacts with MLAs as a group.</p>
     ${FOSSIL_NOTE}
     ${osaNote()}
+    ${blocNotes()}
     <p><strong>Source:</strong> BC Office of the Registrar of Lobbyists open data (Lobbying Activity Reports), downloaded from its open data page.</p>
     ${fossilListHTML()}`;
   } else {
@@ -823,6 +1076,7 @@ function renderNotes(){
     <p><strong>Columns:</strong> "New registrations" counts initial returns. "Registrations filed on" counts distinct registrations with at least one filing in the period. "Lobbying firms" are the organizations named on consultant registrations; for in-house registrations the organization is the client.</p>
     ${FOSSIL_NOTE}
     ${osaNote()}
+    ${blocNotes()}
     <p><strong>Source:</strong> the Alberta Lobbyist Registry public search, collected with the Alberta scraper. Latest filing in this file: ${fromDay(dataMax)}.</p>
     ${fossilListHTML()}`;
   }
@@ -999,6 +1253,7 @@ class Breakdown {
       <label>rank by <select class="rank"></select></label>
       <label>show <select class="top"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label>
       <input type="search" class="flt" placeholder="Filter names…">
+      <label class="assoc hidden" title="Applies to both the CAPP and Mining Association of Canada groupings"><input type="checkbox" class="inas"> Include associate members</label>
       <label class="inact hidden"><input type="checkbox" class="incl" checked> Include inactive</label>
       <button class="bexp" title="Download every name matching the current settings (not only the ones shown)">Export (CSV)</button></div>
       <div class="small muted" style="margin-bottom:6px"><span class="actnote"></span>Each cell: ${DSET.noun} in that period, with the per-week rate (5-day weeks) underneath. Click a name to see its lobbying.</div>
@@ -1006,6 +1261,7 @@ class Breakdown {
     this.q = s => host.querySelector(s);
     ['.cat','.rank','.top','.incl'].forEach(s => this.q(s).addEventListener('change', () => this.render()));
     this.q('.flt').addEventListener('input', debounce(() => this.render(), 200));
+    this.q('.inas').addEventListener('change', e => setBlocAssoc(e.target.checked));
     this.q('.bexp').onclick = () => this.export();
     this.q('table').addEventListener('click', e => { const b = e.target.closest('button.link'); if (b) openEntity(b.dataset.cat, +b.dataset.id); });
     this.reset();
@@ -1019,6 +1275,8 @@ class Breakdown {
     const fq = this.q('.flt').value.trim().toLowerCase(), names = ENT[cat].names;
     const act = DSET.active && DSET.active[cat];
     this.q('.inact').classList.toggle('hidden', !act);
+    this.q('.assoc').classList.toggle('hidden', !BLOCS.some(b => b.key === cat));
+    this.q('.inas').checked = BLOC_ASSOC;
     let ids = [...stats[rank][cat].entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
     const listed = ids.length;
     if (act && !this.q('.incl').checked) ids = ids.filter(id => act.has(id));
@@ -1052,7 +1310,8 @@ class Breakdown {
       data.push(row);
     });
     const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50);
-    const name = [DSET.key, 'breakdown', this.context && slug(this.context), slug(CATS[cat].label), 'ranked_by', slug(PERIODS[this.rank].label)].filter(Boolean).join('_') + '.csv';
+    const assoc = BLOCS.some(b => b.key === cat) ? (BLOC_ASSOC ? 'with_associates' : 'without_associates') : '';
+    const name = [DSET.key, 'breakdown', this.context && slug(this.context), slug(CATS[cat].label), assoc, 'ranked_by', slug(PERIODS[this.rank].label)].filter(Boolean).join('_') + '.csv';
     const blob = new Blob(['\ufeff' + Papa.unparse(data)], {type:'text/csv;charset=utf-8'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -1202,13 +1461,46 @@ function finalizeDataset(ds){
     r.osa = OSA_MEMBERS.includes(CLIENT_FF[r.c]?.name) ? 0 : r.c + 1;
   }
   ENT.osa.names = ['Oil Sands Alliance and members', ...ENT.client.names];
-  ds.active = {};
-  for (const c of ds.activeCats || []){
-    ds.active[c] = new Set();
-    for (const r of R) if (ds.isActive(r)) for (const x of CATS[c].get(r)) ds.active[c].add(x);
+  // CAPP and MAC: the same, with each association and its members sharing one entry (id 0).
+  const clientKeys = ENT.client.names.map((_, id) => [...(CLIENT_VARIANTS[id] || [])].map(v => normName(v) || v.toLowerCase()));
+  ds.blocs = {};
+  for (const b of BLOCS){
+    const of = new Map();   // client id -> the member it matched
+    ENT.client.names.forEach((_, id) => {
+      const m = b.members.find(m => (m.ff && CLIENT_FF[id]?.name === m.ff) || (m.rx && clientKeys[id].some(k => m.rx.test(k))));
+      if (m) of.set(id, m);
+    });
+    ds.blocs[b.key] = of;
+    // r.capp / r.mac leave associate members out; r.cappA / r.macA include them.
+    for (const r of R){ const m = of.get(r.c); r[b.key] = m && !m.assoc ? 0 : r.c + 1; r[b.key + 'A'] = m ? 0 : r.c + 1; }
+    ENT[b.key].names = [b.name, ...ENT.client.names];
   }
+  computeActive(ds);
   ds.dataMin = R.reduce((m, r) => Math.min(m, r.d), Infinity);
   ds.dataMax = R.reduce((m, r) => Math.max(m, r.d), -Infinity);
+}
+function computeActive(ds, only){
+  ds.active ||= {};
+  for (const c of ds.activeCats || []){
+    if (only && !only.includes(c)) continue;
+    ds.active[c] = new Set();
+    for (const r of ds.R) if (ds.isActive(r)) for (const x of ds.CATS[c].get(r)) ds.active[c].add(x);
+  }
+}
+// "Include associate members" (shared by the CAPP and MAC groupings): redo everything that counts them.
+function setBlocAssoc(on){
+  if (BLOC_ASSOC === on) return;
+  BLOC_ASSOC = on;
+  [FED, BC, AB].filter(ds => ds.R.length).forEach(ds => computeActive(ds, BLOCS.map(b => b.key)));
+  rebuildMain();
+  if (dlg.open && dlg._cur){
+    // Reopen the drill-down in place, keeping its breakdown choice and scroll position.
+    const keep = dlg.querySelector('.ebreak select.cat')?.value, top = dlg.scrollTop;
+    openEntity(dlg._cur.cat, dlg._cur.id, false);
+    const s = dlg.querySelector('.ebreak select.cat');
+    if (keep && s && [...s.options].some(o => o.value === keep)){ s.value = keep; s.dispatchEvent(new Event('change')); }
+    dlg.scrollTop = top;
+  }
 }
 function finish(nFiles){
   const loaded = [FED, BC, AB].filter(ds => ds.R.length);
